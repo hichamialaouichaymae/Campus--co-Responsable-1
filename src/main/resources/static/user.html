@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signaler un Problème - ENSA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f1f8e9; font-family: 'Segoe UI', sans-serif; }
+        .card { border: none; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .header-section { background: #2e7d32; color: white; padding: 30px; border-radius: 20px 20px 0 0; }
+        .btn-success { background-color: #2e7d32; border: none; padding: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="header-section text-center">
+                    <h3>Campus Éco-Responsable</h3>
+                    <p class="mb-0">Signaler une anomalie à l'ENSA Beni Mellal</p>
+                </div>
+                <div class="card-body p-4 p-md-5">
+                    <form id="signalementForm">
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Nom Complet</label>
+                            <input type="text" id="nomComplet" class="form-control" placeholder="Entrez votre nom et prénom" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">N° d'Apogée</label>
+                            <input type="text" id="numApogee" class="form-control" placeholder="Ex: 21001234" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Localisation (Lieu)</label>
+                            <select id="lieuSelect" class="form-select" required>
+                                <option value="" disabled selected>Chargement des lieux...</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Nature du problème</label>
+                            <select id="typeProbleme" class="form-select" required>
+                                <option value="" disabled selected>-- Choisir le type d'anomalie --</option>
+                                <option value="PLOMBERIE">Plomberie (Fuite d'eau, robinet...)</option>
+                                <option value="ELECTRICITE">Électricité (Ampoule, prise, coupure...)</option>
+                                <option value="MOBILIER">Mobilier (Table, chaise, porte...)</option>
+                                <option value="PROPRETE">Propreté / Hygiène</option>
+                                <option value="AUTRE">Autre (Précisez dans la description)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Description détaillée</label>
+                            <textarea id="description" class="form-control" rows="3" placeholder="Donnez plus de détails sur le problème..." required></textarea>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg shadow">Envoyer le signalement</button>
+                        </div>
+                    </form>
+
+                    <div id="responseMsg" class="mt-4 text-center"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:8080/api';
+
+    // A. Charger les lieux
+    async function chargerLieux() {
+        try {
+            const res = await fetch(`${API_URL}/lieux`);
+            if (!res.ok) throw new Error();
+            const lieux = await res.json();
+            const select = document.getElementById('lieuSelect');
+            select.innerHTML = '<option value="" disabled selected>-- Sélectionner un lieu --</option>';
+            lieux.forEach(l => {
+                select.innerHTML += `<option value="${l.id}">${l.nom}</option>`;
+            });
+        } catch (e) {
+            document.getElementById('lieuSelect').innerHTML = '<option value="">Erreur de chargement</option>';
+        }
+    }
+
+    // B. Envoyer le formulaire
+    document.getElementById('signalementForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const data = {
+            nomEtudiant: document.getElementById('nomComplet').value,
+            numApogee: document.getElementById('numApogee').value,
+            lieuId: document.getElementById('lieuSelect').value,
+            typeProbleme: document.getElementById('typeProbleme').value, // On récupère la valeur choisie
+            description: document.getElementById('description').value
+        };
+
+        try {
+            const res = await fetch(`${API_URL}/signalements`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+
+            const msg = document.getElementById('responseMsg');
+            if (res.ok) {
+                msg.innerHTML = "<div class='alert alert-success fw-bold'>✅ Signalement envoyé avec succès !</div>";
+                document.getElementById('signalementForm').reset();
+            } else {
+                msg.innerHTML = "<div class='alert alert-danger'>❌ Erreur lors de l'envoi.</div>";
+            }
+        } catch (err) {
+            alert("Vérifiez que votre serveur Spring Boot est bien allumé sur le port 8080.");
+        }
+    });
+
+    window.onload = chargerLieux;
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

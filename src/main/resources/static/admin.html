@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - ENSA Signalements</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .navbar { background-color: #1b5e20; border-bottom: 3px solid #ffc107; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .table thead { background-color: #2e7d32; color: white; }
+        .badge-lieu { background-color: #e8f5e9; color: #2e7d32; border: 1px solid #2e7d32; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark p-3 mb-4">
+    <div class="container d-flex justify-content-between">
+        <span class="navbar-brand fw-bold"><i class="bi bi-speedometer2"></i> Dashboard Administration</span>
+        <button class="btn btn-sm btn-outline-light" onclick="chargerSignalements()">
+            <i class="bi bi-arrow-clockwise"></i> Actualiser
+        </button>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="m-0 text-success">Signalements reçus</h4>
+            <span id="compteur" class="badge bg-success fs-6">0 signalements</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Étudiant (Apogée)</th>
+                    <th>Localisation</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th class="text-center">Action</th>
+                </tr>
+                </thead>
+                <tbody id="signalementsTable">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:8080/api/signalements';
+
+    async function chargerSignalements() {
+        try {
+            const response = await fetch(API_URL);
+            const signalements = await response.json();
+
+            const tbody = document.getElementById('signalementsTable');
+            document.getElementById('compteur').innerText = `${signalements.length} signalements`;
+
+            tbody.innerHTML = '';
+
+            signalements.forEach(sig => {
+                // 1. Gestion de la Date
+                const dateFormatee = sig.date ? new Date(sig.date).toLocaleString('fr-FR') : "N/A";
+
+                // 2. Récupération du nom (vérifiez si votre Etudiant.java utilise 'nom' ou 'nomComplet')
+                const nomEtudiant = sig.etudiant ? (sig.etudiant.nom || sig.etudiant.nomComplet || "Nom inconnu") : "Inconnu";
+                const apogee = sig.etudiant ? sig.etudiant.numApogee : "N/A";
+
+                // 3. Récupération du Lieu
+                const nomLieu = sig.lieu ? sig.lieu.nom : "Lieu inconnu";
+
+                // 4. Récupération de la Nature
+                const Type = sig.typeProbleme ? sig.typeProbleme : "NON PRÉCISÉ";
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="small text-muted">${dateFormatee}</td>
+                        <td>
+                            <div class="fw-bold">${nomEtudiant}</div>
+                            <div class="small text-secondary">Apogée: ${apogee}</div>
+                        </td>
+                        <td><span class="badge badge-lieu">${nomLieu}</span></td>
+                        <td><span class="text-success fw-bold small text-uppercase">${Type}</span></td>
+                        <td><div style="max-width: 250px;" class="small">${sig.description}</div></td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-outline-danger" onclick="supprimer(${sig.id})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        } catch (error) {
+            console.error("Erreur:", error);
+            document.getElementById('signalementsTable').innerHTML = '<tr><td colspan="6" class="text-center text-danger">Erreur de connexion au serveur</td></tr>';
+        }
+    }
+
+    async function supprimer(id) {
+        if(confirm("Supprimer ce signalement ?")) {
+            try {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                chargerSignalements();
+            } catch (e) { alert("Erreur lors de la suppression"); }
+        }
+    }
+
+    // Chargement au démarrage
+    window.onload = chargerSignalements;
+</script>
+
+</body>
+</html>
